@@ -38,9 +38,18 @@ function binarize(cv) {
   }
   o.putImageData(oi, 0, 0); return out;
 }
+/* a phone photo can be 12 MP+: shrink it first (phones run out of memory), and fall back to a plain <img> where the browser lacks createImageBitmap options */
 async function imageCanvas(file) {
-  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
-  return canvasOf(bmp, bmp.width, bmp.height);
+  let src, w, h;
+  try { src = await createImageBitmap(file, { imageOrientation: "from-image" }); w = src.width; h = src.height; }
+  catch (e) {
+    const url = URL.createObjectURL(file);
+    try { src = new Image(); src.src = url; await src.decode(); w = src.naturalWidth; h = src.naturalHeight; }
+    catch (e2) { throw new Error("That file is not a picture this phone can open. Try a JPG or PNG screenshot, or a PDF."); }
+    finally { URL.revokeObjectURL(url); }
+  }
+  const k = Math.min(1, 3200 / Math.max(w, h));
+  return canvasOf(src, Math.round(w * k), Math.round(h * k));
 }
 async function pdfCanvases(file) {
   await loadScript(CDN.pdf);
