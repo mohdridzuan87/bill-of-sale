@@ -293,30 +293,7 @@ async function readCert(cv, name) {
 function showThumb(up) {
   const t = $("ocrThumb"), c = toLong(up, 900); t.src = c.toDataURL("image/jpeg", 0.8); t.hidden = false;
 }
-/* ---------- text copied from the photo with the phone's own reader (iPhone Live Text, Google Lens): exact, no guessing ---------- */
-const LABEL_ONLY = /^(No\.?\s*Pendaftaran|No\.?\s*ID|Nama\s*Pemunya(\s*Berdaftar)?|Alamat|No\.?\s*Chasis\s*\/\s*No\.?\s*Enjin|Buatan\s*\/\s*Nama\s*Model|Jenis\s*Badan\s*\/\s*Tahun\s*Dibuat)\s*[:;]?$/i;
-function parseText(text) {
-  const raw = text.split(/\r?\n/).map(clean).filter(Boolean), lines = [];
-  for (let i = 0; i < raw.length; i++) {   /* some phones put a label and its value on two lines: join them */
-    let j = i + 1; while (raw[j] && /^[:;]$/.test(raw[j])) j++;   /* a lone ":" line is only a separator */
-    if (LABEL_ONLY.test(raw[i]) && raw[j]) { lines.push(raw[i].replace(/[:;]$/, "").trim() + " : " + raw[j]); i = j; } else lines.push(raw[i]);
-  }
-  const L = lines.map(l => l.replace(/(\d{6})-(\d{2})-(\d{4})/, "$1$2$3")), o = parseVOC(L.map(t => ({ t, c: 100 })));
-  if (!CHECK.chassis(o.chassis)) {   /* layout we did not expect: look for a 17-character chassis number anywhere */
-    const m = L.join(" ").match(/\b([A-HJ-NPR-Z0-9]{17})\b(?:\s*\/\s*([A-Z0-9-]{4,16}))?/);
-    if (m) { o.chassis = m[1]; if (m[2] && !CHECK.engine(o.engine)) o.engine = m[2]; }
-  }
-  return o;
-}
-function applyText(txt) {
-  const o = parseText(txt);
-  if (!(o.reg || o.chassis || o.name)) { say("Could not find certificate details in that text. On the photo: long-press the text, choose Select All, Copy, then paste again."); return false; }
-  if (!applyVOC(o, true)) { say("All 3 descriptions are already filled."); return false; }
-  const bad = FIELDS.filter(x => !CHECK[x](o[x])).map(x => LABEL[x]);
-  say("Filled from the copied text. " + (bad.length ? "Not found or unsure: " + bad.join(", ") + ". " : "") + "Then type the Final Purchase Price.");
-  return true;
-}
-function applyVOC(o, exact) {
+function applyVOC(o) {
   const vehEmpty = v => !(v.reg || v.model || v.engine || v.chassis || v.year);
   const k = S.v.slice(0, 3).findIndex(vehEmpty); if (k < 0) return false;
   if (k >= S.n) S.n = k + 1;
@@ -326,7 +303,7 @@ function applyVOC(o, exact) {
   if (!S.addr && o.addr) S.addr = o.addr;
   fillForm(); changed();
   /* engine and chassis are the easiest to misread: tint them until the person has looked at them */
-  if (!exact) document.querySelectorAll('[data-k="' + k + '"][data-f="engine"],[data-k="' + k + '"][data-f="chassis"]').forEach(i => i.classList.add("verify"));
+  document.querySelectorAll('[data-k="' + k + '"][data-f="engine"],[data-k="' + k + '"][data-f="chassis"]').forEach(i => i.classList.add("verify"));
   return true;
 }
 document.addEventListener("input", e => { if (e.target.classList) e.target.classList.remove("verify"); });
@@ -354,13 +331,6 @@ $("camBtn").addEventListener("click", () => $("camFile").click());
 $("camFile").addEventListener("change", e => { const f = e.target.files; handleFiles(f).finally(() => { e.target.value = ""; }); });
 $("docFile").addEventListener("change", e => { const f = e.target.files; handleFiles(f).finally(() => { e.target.value = ""; }); });
 $("ocrThumb").addEventListener("click", e => e.currentTarget.classList.toggle("big"));
-$("pasteBtn").addEventListener("click", async () => {
-  let txt = ""; try { txt = await navigator.clipboard.readText(); } catch (e) { /* not allowed: use the box below */ }
-  if (txt && txt.trim().length > 30) { if (applyText(txt)) { $("pasteBox").hidden = true; return; } }
-  else say("Long-press in the box below and choose Paste.");
-  const b = $("pasteBox"); b.hidden = false; b.value = ""; b.focus();
-});
-$("pasteBox").addEventListener("input", e => { const v = e.target.value; if (v.trim().length > 30 && applyText(v)) { e.target.value = ""; e.target.hidden = true; } });
 /* pasting "chassis / engine" into either field fills both */
 document.addEventListener("paste", e => {
   const el = e.target; if (!el || !el.dataset || (el.dataset.f !== "chassis" && el.dataset.f !== "engine")) return;

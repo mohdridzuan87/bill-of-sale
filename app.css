@@ -108,6 +108,3 @@ textarea{resize:vertical}
 .thumb.big{max-height:none;cursor:zoom-out}
 
 input.verify{background:#fff6cc;border-color:#e0a800}
-.btn.up.wide{width:100%;margin-top:8px;flex:none}
-.pastebox{width:100%;box-sizing:border-box;margin-top:8px;padding:10px;font:inherit;border:1px solid var(--line);border-radius:8px}
-.ocr.tip{margin-top:8px}
