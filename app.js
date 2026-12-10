@@ -129,10 +129,11 @@ function download(blob, name) { const a = document.createElement("a"); a.href = 
 async function outPDF(mode) {
   try {
     note("Making PDF…"); const blob = await buildPDF(S), name = pdfName(), file = new File([blob], name, { type: "application/pdf" });
-    if (mode !== "save" && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Bill Of Sale" }); note("Shared."); return; }
+    saveRecord(true); // finished: keep it in Saved records (and Google Drive) to open again later
+    if (mode !== "save" && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Bill Of Sale" }); note("Shared. Record saved."); return; }
     download(blob, name);
-    if (mode === "wa") { window.open("https://wa.me/?text=" + encodeURIComponent("Bill Of Sale" + (S.name ? " - " + S.name : "")), "_blank", "noopener"); note("PDF saved. WhatsApp opened: attach the PDF from your downloads."); }
-    else note("PDF saved.");
+    if (mode === "wa") { window.open("https://wa.me/?text=" + encodeURIComponent("Bill Of Sale" + (S.name ? " - " + S.name : "")), "_blank", "noopener"); note("PDF saved. Record saved. WhatsApp opened: attach the PDF from your downloads."); }
+    else note("PDF saved. Record saved.");
   } catch (e) { if (e && e.name === "AbortError") note(""); else note("PDF failed: " + (e && e.message || e)); }
 }
 
@@ -181,7 +182,7 @@ $("vehicles").addEventListener("input", e => { const i = e.target; if (i.dataset
 $("pdfBtn").addEventListener("click", () => outPDF("save"));
 $("shareBtn").addEventListener("click", () => outPDF("share"));
 $("waBtn").addEventListener("click", () => outPDF("wa"));
-$("newBtn").addEventListener("click", () => { if (S.name || S.v.some(v => v.reg)) saveRecord(true); S = fresh(); keep(); fillForm(); render(); });
+$("newBtn").addEventListener("click", () => { if (S.name || S.v.some(v => v.reg)) saveRecord(true); S = fresh(); keep(); fillForm(); render(); note("New form ready. Your last one is in Saved records."); scrollTo(0, 0); });
 addEventListener("resize", fit);
 
 /* ---------- saved records + Google sync ---------- */

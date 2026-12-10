@@ -28,6 +28,7 @@ textarea{resize:vertical}
 .btn{font:inherit;font-weight:600;font-size:15px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:11px 16px;border-radius:11px;cursor:pointer}
 .btn.primary{background:var(--acc);border-color:var(--acc);color:#fff;flex:1 1 calc(50% - 4px)}
 .btn.wa{background:#25d366;border-color:#25d366;color:#fff;flex:1 1 calc(50% - 4px)}
+.btn.new{flex:1 1 100%;border-color:var(--acc);color:var(--acc);background:#fff}
 .btn.ghost{background:transparent}
 .btn.sm{font-size:13px;padding:7px 11px;display:flex;align-items:center;gap:7px}
 .dot{width:8px;height:8px;border-radius:50%;background:#c7c7cc;display:inline-block}
