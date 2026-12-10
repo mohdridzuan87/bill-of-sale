@@ -117,4 +117,3 @@ input.verify{background:#fff6cc;border-color:#e0a800}
 .steps i.done{background:var(--red)}
 .steps i.now::after{content:"";position:absolute;top:0;bottom:0;left:0;width:55%;border-radius:4px;background:var(--red);animation:slide 1.1s ease-in-out infinite}
 @keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(190%)}}
-#tplSeg button{font-size:14px;padding:9px 4px;line-height:1.2}

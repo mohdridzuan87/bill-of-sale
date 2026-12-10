@@ -9,8 +9,7 @@ const todayDMY = () => { const d = new Date(), p = n => String(n).padStart(2, "0
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-const TPL = "bos.tpl";
-function fresh() { return { id: uid(), tpl: localStorage.getItem(TPL) === "info" ? "info" : "pcm", mobile: "", n: 1, date: todayDMY(), dateEdited: false, name: "", ic: "", addr: "", v: [emptyVeh(), emptyVeh(), emptyVeh()], chop: true }; }
+function fresh() { return { id: uid(), n: 1, date: todayDMY(), dateEdited: false, name: "", ic: "", addr: "", v: [emptyVeh(), emptyVeh(), emptyVeh()], chop: true }; }
 let S = fresh();
 
 /* ---------- text helpers ---------- */
@@ -60,43 +59,7 @@ function modelLayout(model) {
     }
   }
 }
-function scene(s) { return s.tpl === "info" ? sceneInfo(s) : scenePCM(s); }
-/* Vehicle Info Sheet: plain owner + vehicle details from the geran, for a buyer such as Carsome to issue its own Bill of Purchase.
-   No company letterhead or logo. Customer name, date and signature are left blank to be written by hand. */
-function sceneInfo(s) {
-  const n = s.n, ops = [], addr = wrap(up(s.addr), 1290);
-  const text = (x, y, t, o = {}) => { if (t !== "") ops.push({ k: "text", x, y, t, fs: o.fs || FS, b: !!o.b }); };
-  const label = (x, y, a, bold) => ops.push({ k: "text", x, y, t: a, fs: FS, b: false, tail: bold || "" });
-  const rect = (x, y, w, h) => ops.push({ k: "rect", x, y, w, h });
-  const dots = (x, y, w) => ops.push({ k: "dots", x, y, w });
-  text(184, 330, "Vehicle & Owner Details", { b: 1, fs: 60 }); rect(184, 362, 1712, 4);
-  text(184, 430, "Details from the vehicle ownership certificate (geran), for the buyer to prepare its Bill of Purchase.", { fs: 34 });
-  text(184, 540, "Owner", { b: 1 }); rect(184, 548, 118, 3.5);
-  const L = 184, V = 560;
-  text(L, 620, "Name"); text(V, 620, ":"); dots(V + 30, 622, 1100);
-  text(L, 680, "I/C No"); text(V, 680, ": " + s.ic);
-  text(L, 740, "Mobile No"); text(V, 740, ": " + (s.mobile || ""));
-  text(L, 800, "Address"); text(V, 800, ":"); addr.forEach((l, i) => text(V + tw(": "), 800 + 48 * i, l));
-  text(L, 800 + 48 * Math.max(addr.length, 1) + 12, "Date"); text(V, 800 + 48 * Math.max(addr.length, 1) + 12, ":"); dots(V + 30, 802 + 48 * Math.max(addr.length, 1) + 12, 500);
-  const top0 = 800 + 48 * Math.max(addr.length, 1) + 175;
-  for (let k = 0; k < n; k++) {
-    const v = s.v[k], top = top0 + 323 * k;
-    text(184, top - 19, n > 1 ? "Vehicle " + (k + 1) : "Vehicle", { b: 1 }); rect(184, top - 12, n > 1 ? 165 : 128, 3.5);
-    rect(183.7, top - 1.3, 1714.6, 2.6); rect(183.7, top + 214.7, 1714.6, 2.6); rect(183.7, top - 1.3, 2.6, 218.6); rect(1894.3, top - 1.3, 2.6, 218.6);
-    rect(1041.7, top, 2.6, 216); rect(185, top + 70.7, 1711, 2.6); rect(185, top + 142.7, 1711, 2.6);
-    const y = r => top + 72 * r + 47;
-    label(194, y(0), "Registration No : " + up(v.reg));
-    modelLayout(v.model).forEach(o => text(o.x, top + o.dy, o.t, { fs: o.fs }));
-    label(194, y(1), "Engine No : " + up(v.engine)); label(1054, y(1), "Chassis No : " + up(v.chassis));
-    label(194, y(2), "Year Of Make : ", v.year); label(1054, y(2), "Expected Price : ", money(v.price));
-  }
-  const yN = top0 + 323 * (n - 1) + 216 + 120;
-  text(184, yN, "This sheet is not a Bill of Sale or a Bill of Purchase. The official Bill of Purchase is issued by the buyer.", { fs: 34 });
-  dots(190, yN + 330, 680); text(190, yN + 390, "Owner's signature");
-  dots(1210, yN + 330, 680); text(1210, yN + 390, "Prepared by");
-  return ops;
-}
-function scenePCM(s) {
+function scene(s) {
   const n = s.n, addr = wrap(up(s.addr), 1165), sA = (addr.length - 2) * 48, sV = (n - 2) * 323, sAll = sA + sV, ops = [];
   const text = (x, y, t, o = {}) => { if (t !== "") ops.push({ k: "text", x, y, t, fs: o.fs || FS, b: !!o.b }); };
   /* label + bold value are ONE line of text (the value follows the label directly), never two separately positioned pieces */
@@ -183,17 +146,16 @@ async function buildPDF(s) {
   const out = new Uint8Array(len); let p = 0; parts.forEach(b => { out.set(b, p); p += b.length; });
   return new Blob([out], { type: "application/pdf" });
 }
-const docTitle = () => S.tpl === "info" ? "Vehicle Info" : "Bill of Sale";
-const pdfName = () => docTitle() + " - " + (S.name || "draft").replace(/[^\w .-]+/g, "").trim() + ".pdf";
+const pdfName = () => "Bill of Sale - " + (S.name || "draft").replace(/[^\w .-]+/g, "").trim() + ".pdf";
 function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 4000); }
 /* mode: "save" = download the PDF; "share" = system share sheet; "wa" = share sheet (pick WhatsApp), or download + open WhatsApp where files cannot be shared */
 async function outPDF(mode) {
   try {
     note("Making PDF…"); const blob = await buildPDF(S), name = pdfName(), file = new File([blob], name, { type: "application/pdf" });
     upsert(); // finished: keep it in the list (and Google Drive) to open again later
-    if (mode !== "save" && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: docTitle() }); note("Shared. Saved in your list."); return; }
+    if (mode !== "save" && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Bill Of Sale" }); note("Shared. Saved in your list."); return; }
     download(blob, name);
-    if (mode === "wa") { window.open("https://wa.me/?text=" + encodeURIComponent(docTitle() + (S.name ? " - " + S.name : "")), "_blank", "noopener"); note("PDF saved. Saved in your list. WhatsApp opened: attach the PDF from your downloads."); }
+    if (mode === "wa") { window.open("https://wa.me/?text=" + encodeURIComponent("Bill Of Sale" + (S.name ? " - " + S.name : "")), "_blank", "noopener"); note("PDF saved. Saved in your list. WhatsApp opened: attach the PDF from your downloads."); }
     else note("PDF saved. Saved in your list.");
   } catch (e) { if (e && e.name === "AbortError") note(""); else note("PDF failed: " + (e && e.message || e)); }
 }
@@ -222,16 +184,13 @@ function vehForm() {
       <div class="two"><label>Engine No<input data-k="${k}" data-f="engine" autocomplete="off" autocapitalize="characters"></label>
       <label>Chassis No<input data-k="${k}" data-f="chassis" autocomplete="off" autocapitalize="characters"></label></div>
       <div class="two"><label>Year Of Make<input data-k="${k}" data-f="year" inputmode="numeric" autocomplete="off"></label>
-      <label>${S.tpl === "info" ? "Expected Price (optional)" : "Final Purchase Price"}<input data-k="${k}" data-f="price" inputmode="decimal" autocomplete="off" placeholder="40000"></label></div>`;
+      <label>Final Purchase Price<input data-k="${k}" data-f="price" inputmode="decimal" autocomplete="off" placeholder="40000"></label></div>`;
     box.append(sec);
     sec.querySelectorAll("input").forEach(i => { i.value = S.v[k][i.dataset.f] || ""; });
   }
 }
 function fillForm() {
-  $("f_date").value = S.date; $("f_name").value = S.name; $("f_ic").value = S.ic; $("f_addr").value = S.addr; $("f_chop").checked = S.chop; $("f_mobile").value = S.mobile || "";
-  document.querySelectorAll("#tplSeg button").forEach(b => b.classList.toggle("on", b.dataset.t === S.tpl));
-  const info = S.tpl === "info"; $("chopCard").hidden = info; $("mobileRow").hidden = !info;
-  $("nameHint").hidden = !info; $("dateHint").textContent = info ? "left blank on the sheet" : "today, automatically";
+  $("f_date").value = S.date; $("f_name").value = S.name; $("f_ic").value = S.ic; $("f_addr").value = S.addr; $("f_chop").checked = S.chop;
   document.querySelectorAll("#seg button").forEach(b => b.classList.toggle("on", +b.dataset.n === S.n));
   vehForm();
 }
@@ -242,8 +201,6 @@ $("f_date").addEventListener("input", e => { S.date = e.target.value; S.dateEdit
 $("f_name").addEventListener("input", e => { S.name = e.target.value; changed(); });
 $("f_ic").addEventListener("input", e => { S.ic = e.target.value; changed(); });
 $("f_addr").addEventListener("input", e => { S.addr = e.target.value; changed(); });
-$("tplSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.tpl = b.dataset.t; localStorage.setItem(TPL, S.tpl); fillForm(); changed(); showTitle(); });
-$("f_mobile").addEventListener("input", e => { S.mobile = e.target.value; changed(); });
 $("f_chop").addEventListener("change", e => { S.chop = e.target.checked; changed(); });
 $("vehicles").addEventListener("input", e => { const i = e.target; if (i.dataset.f) { S.v[+i.dataset.k][i.dataset.f] = i.value; changed(); } });
 $("pdfBtn").addEventListener("click", () => outPDF("save"));
@@ -273,12 +230,11 @@ function showList() {
 }
 function showEdit() {
   fillForm(); $("listView").hidden = true; $("editView").hidden = false; $("editBar").hidden = false; $("backBtn").hidden = false;
-  showTitle();
+  $("title").textContent = S.name || "New bill of sale";
   if (location.hash !== "#edit") location.hash = "edit";
   render(); requestAnimationFrame(fit); scrollTo(0, 0);
 }
-function showTitle() { $("title").textContent = S.name || (S.tpl === "info" ? "New vehicle info sheet" : "New bill of sale"); }
-function openRec(id) { const r = recs.find(x => x.id === id && !x.del); if (!r) return; S = JSON.parse(JSON.stringify(r.d)); if (!S.tpl) S.tpl = "pcm"; if (!S.dateEdited) S.date = todayDMY(); showEdit(); }
+function openRec(id) { const r = recs.find(x => x.id === id && !x.del); if (!r) return; S = JSON.parse(JSON.stringify(r.d)); if (!S.dateEdited) S.date = todayDMY(); showEdit(); }
 function newRec() { S = fresh(); showEdit(); }
 function renderList() {
   const q = $("search").value.trim().toLowerCase(), box = $("orderList"); box.innerHTML = "";
@@ -291,7 +247,7 @@ function renderList() {
   }
   shown.forEach(r => {
     const d = r.d, vs = (d.v || []).slice(0, d.n || 1), total = vs.reduce((a, v) => a + num(v.price), 0);
-    const meta = [d.tpl === "info" ? "Vehicle Info Sheet" : "", vs.map(v => v.reg).filter(Boolean).join(" · "), vs.map(v => v.model).filter(Boolean)[0], d.date].filter(Boolean).join(" | ");
+    const meta = [vs.map(v => v.reg).filter(Boolean).join(" · "), vs.map(v => v.model).filter(Boolean)[0], d.date].filter(Boolean).join(" | ");
     const card = document.createElement("div"); card.className = "order";
     card.innerHTML = `<div class="info"><div class="name">${esc(up(d.name) || "(no name yet)")}</div><div class="meta">${esc(meta || "Draft")}</div>` +
       `${total ? `<div class="amt">Total: ${esc(money(String(total)))}</div>` : ""}</div>` +

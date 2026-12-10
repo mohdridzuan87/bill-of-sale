@@ -29,12 +29,6 @@
 
 <div class="app" id="editView" hidden>
   <aside class="panel" id="panel">
-    <section class="card">
-      <h2>Template</h2>
-      <div class="seg" id="tplSeg" role="radiogroup" aria-label="Template">
-        <button type="button" data-t="pcm" class="on">Panglima Bill Of Sale</button><button type="button" data-t="info">Vehicle Info Sheet</button>
-      </div>
-    </section>
     <section class="card upload">
       <h2>Upload vehicle ownership certificate</h2>
       <div class="upbtns"><button class="btn up" id="uploadBtn" type="button">&#128206; Upload photo / PDF</button></div>
@@ -56,16 +50,15 @@
 
     <section class="card">
       <h2>Customer</h2>
-      <label>Date <span class="hint" id="dateHint">today, automatically</span><input id="f_date" inputmode="numeric" autocomplete="off"></label>
-      <label>Name <span class="hint" id="nameHint" hidden>for your list only, left blank on the sheet</span><input id="f_name" autocomplete="off" autocapitalize="characters"></label>
+      <label>Date <span class="hint">today, automatically</span><input id="f_date" inputmode="numeric" autocomplete="off"></label>
+      <label>Name<input id="f_name" autocomplete="off" autocapitalize="characters"></label>
       <label>I/C No<input id="f_ic" inputmode="numeric" autocomplete="off" placeholder="720707-145007"></label>
-      <label id="mobileRow" hidden>Mobile No<input id="f_mobile" inputmode="tel" autocomplete="off" placeholder="0123456789"></label>
       <label>Address<textarea id="f_addr" rows="3" autocapitalize="characters"></textarea></label>
     </section>
 
     <div id="vehicles"></div>
 
-    <section class="card" id="chopCard">
+    <section class="card">
       <label class="check"><input type="checkbox" id="f_chop" checked><span>Chop &amp; sign</span></label>
     </section>
   </aside>
