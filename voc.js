@@ -8,7 +8,17 @@ const scripts = {};
 function loadScript(url) {
   return scripts[url] || (scripts[url] = new Promise((res, rej) => { const s = document.createElement("script"); s.src = url; s.onload = res; s.onerror = () => { delete scripts[url]; rej(new Error("Could not load the reader. Check the internet connection and try again.")); }; document.head.append(s); }));
 }
-const say = t => { $("ocrMsg").textContent = t; };
+/* progress: while a file is being read, show a spinner and 4 step bars; when done, the result message goes back in the normal text */
+let busyOn = false;
+const tick = () => new Promise(r => setTimeout(r, 40));   /* let the screen repaint before the next heavy bit of work */
+function busy(on) { busyOn = on; $("prog").hidden = !on; $("ocrMsg").hidden = on; if (!on) [...$("steps").children].forEach(e => { e.className = ""; }); }
+const say = t => {
+  if (!busyOn) { $("ocrMsg").textContent = t; return; }
+  $("progMsg").textContent = t;
+  const m = t.match(/^Step (\d) of 4/), st = m ? +m[1] : 0;
+  [...$("steps").children].forEach((e, i) => { e.className = st && i < st - 1 ? "done" : st && i === st - 1 ? "now" : ""; });
+};
+const fin = t => { busy(false); say(t); };
 
 /* ---------- image helpers ---------- */
 function canvasOf(src, w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(src, 0, 0, w, h); return c; }
@@ -266,21 +276,21 @@ function findPaper(cv) {
 
 /* ---------- read one certificate ---------- */
 async function readCert(cv, name) {
-  say("Step 1 of 4: finding the certificate in " + name + "… the first time it downloads the reader, please wait.");
+  say("Step 1 of 4: finding the certificate in " + name + "… the first time it downloads the reader, please wait."); await tick();
   const base = findPaper(cv) || cv, deg = await orient(base), hi = rotate(base, deg);
   const sc = r => score(r.map(x => x.t).join("\n"));
   let up = toLong(hi, 2000), rows1 = await ocr(up);
   if (sc(rows1) < 3) { const u2 = toLong(hi, 1600), r2 = await ocr(binarize(u2)); if (sc(r2) >= 3) { up = u2; rows1 = r2; } }   /* dark or uneven light: flatten it and look again */
   if (sc(rows1) < 3) { up = toLong(hi, 3200); rows1 = await ocr(up); }   /* small text: look again at a bigger size */
   if (sc(rows1) < 3) return { o: parseVOC(rows1), up, scan: true };
-  say("Step 2 of 4: straightening and zooming in…");
+  say("Step 2 of 4: straightening and zooming in…"); await tick();
   const sk = skewDeg(rows1), tilt = Math.abs(sk) > 0.4 && Math.abs(sk) < 25 ? sk : 0, z = zoomTo(hi, up, rows1, tilt), view = enhance(z.cv);
-  say("Step 3 of 4: reading the text…");
+  say("Step 3 of 4: reading the text…"); await tick();
   const rows2 = await ocr(view), P2 = parseVOC(rows2); let o = P2, scan = false, rowsB = null, PB = {};
   if (good(o) < FIELDS.length || FIELDS.some(f => (o.c[f] || 0) < 70)) {
     scan = true; const bin = binarize(z.cv); rowsB = await ocr(bin); PB = parseVOC(rowsB); o = mergeBest(o, PB);
   }
-  say("Step 4 of 4: double-checking chassis and engine…");
+  say("Step 4 of 4: double-checking chassis and engine…"); await tick();
   const reads = await ceReads(view, rows2);
   /* the whole-page reading is trusted most for the chassis; the zoomed-line readings decide the engine */
   const ch = vote([{ s: P2.chassis, c: (P2.c || {}).chassis, w: 3 }, { s: PB.chassis, c: (PB.c || {}).chassis, w: 1 }, ...reads.map(r => ({ s: r.chassis, c: r.c }))], CHECK.chassis);
@@ -310,6 +320,7 @@ document.addEventListener("input", e => { if (e.target.classList) e.target.class
 async function handleFiles(files) {
   const list = [...files]; if (!list.length) return;
   $("uploadBtn").disabled = true; let done = 0, bad = [], rough = false;
+  busy(true);
   try {
     for (const f of list) {
       say("Opening " + f.name + "…");
@@ -317,14 +328,14 @@ async function handleFiles(files) {
       for (const cv of cvs) {
         const { o, up, scan } = await readCert(cv, f.name);
         if (!(o.reg || o.chassis || o.name)) continue;
-        if (!applyVOC(o)) { say("All 3 descriptions are already filled."); return; }
+        if (!applyVOC(o)) { fin("All 3 descriptions are already filled."); return; }
         showThumb(up); done++; if (scan) rough = true; bad.push(...FIELDS.filter(x => !CHECK[x](o[x])).map(x => LABEL[x]));
       }
     }
-    say(done ? "Filled from " + done + " certificate" + (done > 1 ? "s" : "") + ". " + (bad.length ? "Not found or unsure: " + [...new Set(bad)].join(", ") + ". " : "") +
+    fin(done ? "Filled from " + done + " certificate" + (done > 1 ? "s" : "") + ". " + (bad.length ? "Not found or unsure: " + [...new Set(bad)].join(", ") + ". " : "") +
       (rough ? "Some of it was hard to read, so check every field against the picture. " : "Check the yellow engine no and chassis no against the picture, they are the easiest to misread. ") + "Then type the Final Purchase Price." : "Could not read a vehicle ownership certificate from that file. Try a clearer, straight photo.");
-  } catch (e) { say("Could not read the file: " + (e && e.message || e)); }
-  finally { $("uploadBtn").disabled = false; }
+  } catch (e) { fin("Could not read the file: " + (e && e.message || e)); }
+  finally { $("uploadBtn").disabled = false; busy(false); }
 }
 $("uploadBtn").addEventListener("click", () => $("docFile").click());
 $("docFile").addEventListener("change", e => { const f = e.target.files; handleFiles(f).finally(() => { e.target.value = ""; }); });

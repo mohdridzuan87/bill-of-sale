@@ -33,6 +33,10 @@
       <h2>Upload vehicle ownership certificate</h2>
       <div class="upbtns"><button class="btn up" id="uploadBtn" type="button">&#128206; Upload photo / PDF</button></div>
       <input type="file" id="docFile" accept="image/*,application/pdf,.pdf" hidden>
+      <div class="prog" id="prog" hidden>
+        <div class="prog-top"><span class="spin" aria-hidden="true"></span><span id="progMsg" role="status" aria-live="polite"></span></div>
+        <div class="steps" id="steps" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      </div>
       <p class="ocr" id="ocrMsg">Name, I/C, address, registration, model, engine, chassis and year are filled in automatically. You only type the price.</p>
       <img id="ocrThumb" class="thumb" alt="Uploaded certificate" hidden>
     </section>
