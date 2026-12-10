@@ -177,7 +177,6 @@ $("f_chop").addEventListener("change", e => { S.chop = e.target.checked; changed
 $("vehicles").addEventListener("input", e => { const i = e.target; if (i.dataset.f) { S.v[+i.dataset.k][i.dataset.f] = i.value; changed(); } });
 $("pdfBtn").addEventListener("click", () => outPDF("save"));
 $("shareBtn").addEventListener("click", () => outPDF("share"));
-$("waBtn").addEventListener("click", () => outPDF("wa"));
 addEventListener("resize", fit);
 
 /* ---------- records + Google sync ---------- */
