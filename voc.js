@@ -119,7 +119,7 @@ function parseVOC(rows) {
   if (r) set("reg", fixReg(r.m[1]), r.i);
   /* I/C */
   const icAt = find(/\bID\b[^0-9]*\d{12}/i) || find(/\d{12}/);
-  if (icAt) { const d = lines[icAt.i].match(/\d{12}/)[0]; set("ic", d.slice(0, 6) + "-" + d.slice(6), icAt.i); }
+  if (icAt) { const d = lines[icAt.i].match(/\d{12}/)[0]; set("ic", d, icAt.i); }   /* 12 digits, no hyphen */
   /* name and address */
   const nameAt = find(/Pemuny|Ber[a-z]{3,6}ar\b/i, /kenderaan|pengarah/i), addrAt = find(/\bAl[a-z]{2,4}t\b/i);   /* labels may be misread: Alsmet, Pemunys... */
   if (nameAt) {
@@ -151,7 +151,7 @@ function parseVOC(rows) {
   o.c = cf; return o;
 }
 const CHECK = {
-  reg: v => /^[A-Z]{1,3} \d{1,4}( [A-Z])?$/.test(v || ""), ic: v => /^\d{6}-\d{6}$/.test(v || ""), name: v => (v || "").length >= 5, addr: v => (v || "").length >= 8,
+  reg: v => /^[A-Z]{1,3} \d{1,4}( [A-Z])?$/.test(v || ""), ic: v => /^\d{12}$/.test(v || ""), name: v => (v || "").length >= 5, addr: v => (v || "").length >= 8,
   chassis: v => /^[A-HJ-NPR-Z0-9]{17}$/.test(v || ""), engine: v => (v || "").length >= 5, model: v => (v || "").length >= 5, year: v => /^(19|20)\d\d$/.test(v || "")
 };
 const FIELDS = Object.keys(CHECK);   /* reg, ic, name, addr, chassis, engine, model, year */
