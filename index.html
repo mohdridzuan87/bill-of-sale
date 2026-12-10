@@ -13,15 +13,21 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<div class="app">
-  <aside class="panel" id="panel">
-    <header class="top">
-      <h1>Bill Of Sale <span class="dummy">(Dummy)</span></h1>
-      <div class="sync" id="syncBox">
-        <button class="btn ghost sm" id="syncBtn" type="button"><span class="dot" id="syncDot"></span><span id="syncTxt">Google sync</span></button>
-      </div>
-    </header>
+<header class="bar">
+  <button id="backBtn" class="iconbtn" hidden aria-label="Back">&#8592;</button>
+  <div class="bar-title"><span class="brand">TOYOTA</span> <span id="title">Bill Of Sale (Dummy)</span></div>
+  <button id="syncBtn" class="iconbtn cloudbtn" type="button" aria-label="Google Drive sync"><svg viewBox="0 0 87.3 78" aria-hidden="true"><path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/><path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0 -1.2 4.5h27.5z" fill="#00ac47"/><path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/><path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/><path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/><path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/></svg><i></i></button>
+</header>
 
+<main id="listView">
+  <input id="search" type="search" placeholder="Search name, I/C or registration" autocomplete="off">
+  <div id="orderList"></div>
+  <p id="emptyMsg" class="empty" hidden>No bill of sale yet.<br>Tap <b>+ New bill of sale</b> to start.</p>
+  <div class="fabs"><button id="newBtn" class="fab" type="button">+ New bill of sale</button></div>
+</main>
+
+<div class="app" id="editView" hidden>
+  <aside class="panel" id="panel">
     <section class="card">
       <h2>How many descriptions?</h2>
       <div class="seg" id="seg" role="radiogroup" aria-label="Number of descriptions">
@@ -42,27 +48,20 @@
     <section class="card">
       <label class="check"><input type="checkbox" id="f_chop" checked><span>Chop &amp; sign</span></label>
     </section>
-
-    <div class="actions">
-      <button class="btn primary" id="shareBtn" type="button">Share PDF</button>
-      <button class="btn wa" id="waBtn" type="button">WhatsApp</button>
-      <button class="btn" id="pdfBtn" type="button">Save PDF</button>
-      <button class="btn" id="saveBtn" type="button">Save record</button>
-      <button class="btn new" id="newBtn" type="button">+ Create new</button>
-    </div>
-
-    <section class="card" id="recCard">
-      <h2>Saved records <span class="hint" id="recCount"></span></h2>
-      <div id="records" class="records"></div>
-    </section>
-    <p class="note" id="note"></p>
   </aside>
 
   <main class="stage" id="stage">
     <div class="paper-wrap" id="paperWrap"><div class="sheet-host" id="sheetHost"></div></div>
   </main>
 </div>
-<div id="printArea" aria-hidden="true"></div>
+
+<footer id="editBar" class="editbar" hidden>
+  <button class="btn" id="saveBtn" type="button">Save</button>
+  <button class="btn" id="pdfBtn" type="button">Save PDF</button>
+  <button class="btn wa" id="waBtn" type="button">WhatsApp</button>
+  <button class="btn primary" id="shareBtn" type="button">Share PDF</button>
+</footer>
+<div id="toast" class="toast" hidden></div>
 <script src="config.js"></script>
 <script src="drive.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>

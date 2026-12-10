@@ -3,19 +3,14 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const FS = 40.5;                       // body font size in scan px
-const STORE = "bos.draft", RECS = "bos.records", SYNCON = "bos.sync.on", SYNCMAIL = "bos.sync.email";
+const RECS = "bos.records", SYNCON = "bos.sync.on", SYNCMAIL = "bos.sync.email";
 const emptyVeh = () => ({ reg: "", model: "", engine: "", chassis: "", year: "", price: "" });
 const todayDMY = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); return `${p(d.getDate())}-${p(d.getMonth() + 1)}-${d.getFullYear()}`; };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-let S = load();
 function fresh() { return { id: uid(), n: 2, date: todayDMY(), dateEdited: false, name: "", ic: "", addr: "", v: [emptyVeh(), emptyVeh(), emptyVeh()], chop: true }; }
-function load() {
-  try { const s = JSON.parse(localStorage.getItem(STORE)); if (s && s.v) { if (!s.dateEdited) s.date = todayDMY(); return s; } } catch (e) { /* none */ }
-  return fresh();
-}
-const keep = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) { /* full */ } };
+let S = fresh();
 
 /* ---------- text helpers ---------- */
 const up = s => String(s || "").toUpperCase();
@@ -129,11 +124,11 @@ function download(blob, name) { const a = document.createElement("a"); a.href = 
 async function outPDF(mode) {
   try {
     note("Making PDF…"); const blob = await buildPDF(S), name = pdfName(), file = new File([blob], name, { type: "application/pdf" });
-    saveRecord(true); // finished: keep it in Saved records (and Google Drive) to open again later
-    if (mode !== "save" && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Bill Of Sale" }); note("Shared. Record saved."); return; }
+    upsert(); // finished: keep it in the list (and Google Drive) to open again later
+    if (mode !== "save" && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Bill Of Sale" }); note("Shared. Saved in your list."); return; }
     download(blob, name);
-    if (mode === "wa") { window.open("https://wa.me/?text=" + encodeURIComponent("Bill Of Sale" + (S.name ? " - " + S.name : "")), "_blank", "noopener"); note("PDF saved. Record saved. WhatsApp opened: attach the PDF from your downloads."); }
-    else note("PDF saved. Record saved.");
+    if (mode === "wa") { window.open("https://wa.me/?text=" + encodeURIComponent("Bill Of Sale" + (S.name ? " - " + S.name : "")), "_blank", "noopener"); note("PDF saved. Saved in your list. WhatsApp opened: attach the PDF from your downloads."); }
+    else note("PDF saved. Saved in your list.");
   } catch (e) { if (e && e.name === "AbortError") note(""); else note("PDF failed: " + (e && e.message || e)); }
 }
 
@@ -171,7 +166,8 @@ function fillForm() {
   document.querySelectorAll("#seg button").forEach(b => b.classList.toggle("on", +b.dataset.n === S.n));
   vehForm();
 }
-function changed() { S.upd = Date.now(); keep(); render(); }
+/* every change is kept straight away in the list (once something is typed), so nothing is lost */
+function changed() { S.upd = Date.now(); upsert(); render(); }
 $("seg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.n = +b.dataset.n; fillForm(); changed(); });
 $("f_date").addEventListener("input", e => { S.date = e.target.value; S.dateEdited = true; changed(); });
 $("f_name").addEventListener("input", e => { S.name = e.target.value; changed(); });
@@ -182,45 +178,78 @@ $("vehicles").addEventListener("input", e => { const i = e.target; if (i.dataset
 $("pdfBtn").addEventListener("click", () => outPDF("save"));
 $("shareBtn").addEventListener("click", () => outPDF("share"));
 $("waBtn").addEventListener("click", () => outPDF("wa"));
-$("newBtn").addEventListener("click", () => { if (S.name || S.v.some(v => v.reg)) saveRecord(true); S = fresh(); keep(); fillForm(); render(); note("New form ready. Your last one is in Saved records."); scrollTo(0, 0); });
 addEventListener("resize", fit);
 
-/* ---------- saved records + Google sync ---------- */
+/* ---------- records + Google sync ---------- */
 let recs = []; try { recs = JSON.parse(localStorage.getItem(RECS)) || []; } catch (e) { recs = []; }
 const keepRecs = () => { try { localStorage.setItem(RECS, JSON.stringify(recs)); } catch (e) { /* full */ } };
-function saveRecord(silent) {
-  const copy = JSON.parse(JSON.stringify(S)); copy.upd = Date.now();
+const hasContent = s => !!(s.name || s.ic || s.addr || s.v.some(v => v.reg || v.model || v.price));
+function upsert() {
+  if (!hasContent(S)) return false;
+  const copy = JSON.parse(JSON.stringify(S)); copy.upd = S.upd = Date.now();
   const i = recs.findIndex(r => r.id === S.id), r = { id: S.id, upd: copy.upd, del: false, d: copy };
   if (i >= 0) recs[i] = r; else recs.unshift(r);
-  keepRecs(); listRecs(); if (!silent) note("Saved on this device" + (Drive_on() ? ", syncing…" : "."));
-  syncSoon();
+  keepRecs(); syncSoon(); return true;
 }
-$("saveBtn").addEventListener("click", () => saveRecord(false));
-function listRecs() {
+let toastT = 0;
+function note(t) { const el = $("toast"); clearTimeout(toastT); if (!t) { el.hidden = true; return; } el.textContent = t; el.hidden = false; toastT = setTimeout(() => { el.hidden = true; }, 3500); }
+const num = s => { const n = parseFloat(String(s || "").replace(/[^0-9.]/g, "")); return isFinite(n) ? n : 0; };
+
+/* ---------- screens: list (like VSO Order) and edit ---------- */
+function showList() {
+  $("listView").hidden = false; $("editView").hidden = true; $("editBar").hidden = true; $("backBtn").hidden = true;
+  $("title").textContent = "Bill Of Sale (Dummy)";
+  renderList(); scrollTo(0, 0);
+}
+function showEdit() {
+  fillForm(); $("listView").hidden = true; $("editView").hidden = false; $("editBar").hidden = false; $("backBtn").hidden = false;
+  $("title").textContent = S.name || "New bill of sale";
+  if (location.hash !== "#edit") location.hash = "edit";
+  render(); requestAnimationFrame(fit); scrollTo(0, 0);
+}
+function openRec(id) { const r = recs.find(x => x.id === id && !x.del); if (!r) return; S = JSON.parse(JSON.stringify(r.d)); if (!S.dateEdited) S.date = todayDMY(); showEdit(); }
+function newRec() { S = fresh(); showEdit(); }
+function renderList() {
+  const q = $("search").value.trim().toLowerCase(), box = $("orderList"); box.innerHTML = "";
   const live = recs.filter(r => !r.del).sort((a, b) => b.upd - a.upd);
-  $("recCount").textContent = live.length ? "(" + live.length + ")" : "";
-  $("records").innerHTML = live.length ? live.map(r => {
-    const d = r.d, car = (d.v || []).slice(0, d.n || 1).map(v => v.reg).filter(Boolean).join(" · ");
-    return `<div class="rec"><div class="m" data-open="${r.id}"><b>${esc(d.name || "(no name)")}</b><span>${esc(d.date || "")}${car ? " · " + esc(car) : ""}</span></div><button data-del="${r.id}" type="button">Delete</button></div>`;
-  }).join("") : `<div class="empty">Nothing saved yet. Records you save appear here and sync to your Google Drive.</div>`;
+  const shown = !q ? live : live.filter(r => { const d = r.d; return [d.name, d.ic, ...(d.v || []).map(v => [v.reg, v.model].join(" "))].join(" ").toLowerCase().includes(q); });
+  $("emptyMsg").hidden = live.length > 0;
+  if (Drive_on() && !Drive.connected()) {
+    const rb = document.createElement("button"); rb.type = "button"; rb.className = "banner"; rb.textContent = "☁ Reconnect Google Drive to sync";
+    rb.addEventListener("click", () => syncNow(true)); box.append(rb);
+  }
+  shown.forEach(r => {
+    const d = r.d, vs = (d.v || []).slice(0, d.n || 1), total = vs.reduce((a, v) => a + num(v.price), 0);
+    const meta = [vs.map(v => v.reg).filter(Boolean).join(" · "), vs.map(v => v.model).filter(Boolean)[0], d.date].filter(Boolean).join(" | ");
+    const card = document.createElement("div"); card.className = "order";
+    card.innerHTML = `<div class="info"><div class="name">${esc(up(d.name) || "(no name yet)")}</div><div class="meta">${esc(meta || "Draft")}</div>` +
+      `${total ? `<div class="amt">Total: ${esc(money(String(total)))}</div>` : ""}</div>` +
+      `<div class="acts"><button class="small" data-copy type="button">Copy</button><button class="small danger" data-del type="button">Delete</button></div>`;
+    card.querySelector(".info").addEventListener("click", () => openRec(r.id));
+    card.querySelector("[data-copy]").addEventListener("click", () => {
+      const c = JSON.parse(JSON.stringify(r.d)); c.id = uid(); c.date = todayDMY(); c.dateEdited = false; c.upd = Date.now();
+      recs.unshift({ id: c.id, upd: c.upd, del: false, d: c }); keepRecs(); renderList(); syncSoon(); note("Copied");
+    });
+    card.querySelector("[data-del]").addEventListener("click", () => {
+      if (!confirm("Delete the bill of sale for " + (d.name || "this customer") + "? This cannot be undone.")) return;
+      r.del = true; r.upd = Date.now(); r.d = { id: r.id }; keepRecs(); renderList(); syncSoon();
+    });
+    box.append(card);
+  });
 }
-$("records").addEventListener("click", e => {
-  const o = e.target.closest("[data-open]"), d = e.target.closest("[data-del]");
-  if (o) { const r = recs.find(x => x.id === o.dataset.open); if (r) { S = JSON.parse(JSON.stringify(r.d)); keep(); fillForm(); render(); scrollTo(0, 0); } }
-  if (d && confirm("Delete this record?")) { const r = recs.find(x => x.id === d.dataset.del); if (r) { r.del = true; r.upd = Date.now(); r.d = { id: r.id }; keepRecs(); listRecs(); syncSoon(); } }
-});
-function note(t) { $("note").textContent = t || ""; }
+$("search").addEventListener("input", renderList);
+$("newBtn").addEventListener("click", newRec);
+$("backBtn").addEventListener("click", () => { if (location.hash === "#edit") history.back(); else { upsert(); showList(); } });
+$("saveBtn").addEventListener("click", () => { upsert(); note(hasContent(S) ? "Saved" : "Nothing to save yet"); if (location.hash === "#edit") history.back(); else showList(); });
+addEventListener("hashchange", () => { if (location.hash !== "#edit" && !$("editView").hidden) { upsert(); showList(); } });
 
 const Drive_on = () => !!window.Drive && localStorage.getItem(SYNCON) === "1";
-let syncing = false, timer = 0, state = "off";
-function setState(st, txt) {
-  state = st; $("syncDot").className = "dot " + (st === "on" ? "on" : st === "busy" ? "busy" : st === "err" ? "err" : "");
-  $("syncTxt").textContent = txt || (st === "on" ? (localStorage.getItem(SYNCMAIL) || "Google synced") : "Google sync");
-}
+let syncing = false, timer = 0;
+function setState(st, tip) { $("syncBtn").className = "iconbtn cloudbtn " + st; $("syncBtn").title = tip || ""; }
 function merge(remote) {
   const map = new Map(recs.map(r => [r.id, r]));
   (remote || []).forEach(r => { const m = map.get(r.id); if (!m || (r.upd || 0) > (m.upd || 0)) map.set(r.id, r); });
-  recs = [...map.values()]; keepRecs(); listRecs();
+  recs = [...map.values()]; keepRecs(); if (!$("listView").hidden) renderList();
 }
 function syncNow(interactive) {
   if (!window.Drive || syncing) return Promise.resolve();
@@ -233,15 +262,17 @@ function syncNow(interactive) {
       return f ? Drive.update(f.id, body) : Drive.create(body);
     });
   }).then(() => Drive.email().then(m => { if (m) localStorage.setItem(SYNCMAIL, m); }))
-    .then(() => { localStorage.setItem(SYNCON, "1"); setState("on"); note("Synced with Google Drive."); })
-    .catch(e => { setState("err", e && e.message === "AUTH_EXPIRED" ? "Reconnect Google" : "Sync failed"); note(String(e && e.message || e)); })
+    .then(() => { localStorage.setItem(SYNCON, "1"); setState("on", localStorage.getItem(SYNCMAIL) || "Synced"); note("Synced with Google Drive"); })
+    .catch(e => { setState("err", "Sync failed"); note(String(e && e.message === "AUTH_EXPIRED" ? "Reconnect Google Drive" : e && e.message || e)); })
     .finally(() => { syncing = false; });
 }
 function syncSoon() { if (!Drive_on() || !Drive.connected()) return; clearTimeout(timer); timer = setTimeout(() => syncNow(false), 1200); }
 $("syncBtn").addEventListener("click", () => syncNow(true));
 
 /* ---------- start ---------- */
-fillForm(); listRecs(); render();
-if (document.fonts) { document.fonts.load('40px Tinos').catch(() => {}); document.fonts.load('bold 40px Tinos').catch(() => {}); document.fonts.ready.then(render); }
-if (Drive_on()) { setState("busy", "Google…"); if (window.Drive.connected()) syncNow(false); else setState("off", "Reconnect Google"); }
+if (location.hash === "#edit") history.replaceState(null, "", location.pathname + location.search);
+setState("off", "Google Drive sync");
+showList();
+if (document.fonts) { document.fonts.load("40px Tinos").catch(() => {}); document.fonts.load("bold 40px Tinos").catch(() => {}); document.fonts.ready.then(() => { if (!$("editView").hidden) render(); }); }
+if (Drive_on()) { setState("busy", "Google…"); if (window.Drive.connected()) syncNow(false); else { setState("off", "Reconnect Google Drive"); renderList(); } }
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
