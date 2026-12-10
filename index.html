@@ -31,8 +31,12 @@
   <aside class="panel" id="panel">
     <section class="card upload">
       <h2>Upload vehicle ownership certificate</h2>
-      <button class="btn up" id="uploadBtn" type="button">&#128206; Upload photo / PDF</button>
+      <div class="upbtns"><button class="btn up" id="camBtn" type="button">&#128247; Scan with camera</button><button class="btn up" id="uploadBtn" type="button">&#128206; Upload photo / PDF</button></div>
       <input type="file" id="docFile" accept="image/*,application/pdf,.pdf" hidden>
+      <input type="file" id="camFile" accept="image/*" capture="environment" hidden>
+      <button class="btn up wide" id="pasteBtn" type="button">&#128203; Paste text copied from a photo</button>
+      <textarea id="pasteBox" class="pastebox" rows="4" hidden placeholder="Long-press here, then tap Paste"></textarea>
+      <p class="ocr tip">Most accurate: open the certificate photo on your phone, long-press the text, Select All, Copy, then tap the paste button. Your phone reads text better than this page can.</p>
       <p class="ocr" id="ocrMsg">Name, I/C, address, registration, model, engine, chassis and year are filled in automatically. You only type the price.</p>
       <img id="ocrThumb" class="thumb" alt="Uploaded certificate" hidden>
     </section>

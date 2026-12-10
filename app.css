@@ -101,7 +101,13 @@ textarea{resize:vertical}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;z-index:40;background:#222;color:#fff;border-radius:10px;padding:10px 16px;font-size:14px;max-width:90vw;text-align:center}
 
 .card.upload{border:1px dashed var(--red);background:#fff8f9}
-.btn.up{width:100%;background:#fff;border-color:var(--red);color:var(--red);padding:13px}
+.upbtns{display:flex;gap:8px}
+.btn.up{flex:1;background:#fff;border-color:var(--red);color:var(--red);padding:13px}
 .ocr{margin:10px 0 0;font-size:13px;color:var(--mut);line-height:1.45}
 .thumb{display:block;width:100%;max-height:170px;object-fit:contain;object-position:left top;margin-top:10px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:zoom-in}
 .thumb.big{max-height:none;cursor:zoom-out}
+
+input.verify{background:#fff6cc;border-color:#e0a800}
+.btn.up.wide{width:100%;margin-top:8px;flex:none}
+.pastebox{width:100%;box-sizing:border-box;margin-top:8px;padding:10px;font:inherit;border:1px solid var(--line);border-radius:8px}
+.ocr.tip{margin-top:8px}
