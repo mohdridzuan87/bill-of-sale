@@ -38,27 +38,33 @@ function wrap(text, max, size) {
 /* ---------- the sheet: one scene (positions in scan px), drawn as HTML for the preview and as a real vector PDF ---------- */
 const U = "var(--u)";
 const px = n => `calc(${U} * ${n})`;
+/* Brand/Model: the label "Brand/Model :" is always drawn like "Chassis No :" (same size, same baseline). When the whole line fits it is
+   one normal line. When it does not, the filled-in model goes smaller, in two rows to the right of the label, centred in the row;
+   a very long model shrinks a bit more, step by step, until two rows fit. Returns [{x, dy (baseline from the box top), t, fs}]. */
+function modelLayout(model) {
+  const lab = "Brand/Model : ", val = up(model), X = 1054;
+  if (tw(lab + val) <= 1884 - X) return [{ x: X, dy: 47, t: lab + val, fs: FS }];
+  const x2 = X + tw(lab), room = 1884 - x2, words = val.split(/\s+/).filter(Boolean), out = [{ x: X, dy: 47, t: lab, fs: FS }];
+  for (const k of [0.8, 0.72, 0.64, 0.58, 0.52, 0.46]) {
+    const fs = FS * k; let best = null;
+    for (let i = 1; i < words.length; i++) {   /* the most even split into two rows */
+      const a = words.slice(0, i).join(" "), b = words.slice(i).join(" "), w = Math.max(tw(a, false, fs), tw(b, false, fs));
+      if (!best || w < best.w) best = { a, b, w };
+    }
+    if (!best) best = { a: val, b: "", w: tw(val, false, fs) };
+    if (best.w <= room || k === 0.46) {
+      if (!best.b) { out.push({ x: x2, dy: 47, t: best.a, fs }); return out; }
+      const b1 = 31, b2 = b1 + 0.66 * fs + 10;   /* two rows centred in the 72px row, 10px between them */
+      out.push({ x: x2, dy: b1, t: best.a, fs }, { x: x2, dy: b2, t: best.b, fs }); return out;
+    }
+  }
+}
 function scene(s) {
   const n = s.n, addr = wrap(up(s.addr), 1165), sA = (addr.length - 2) * 48, sV = (n - 2) * 323, sAll = sA + sV, ops = [];
   const text = (x, y, t, o = {}) => { if (t !== "") ops.push({ k: "text", x, y, t, fs: o.fs || FS, b: !!o.b }); };
   /* label + bold value are ONE line of text (the value follows the label directly), never two separately positioned pieces */
   const label = (x, y, a, bold) => ops.push({ k: "text", x, y, t: a, fs: FS, b: false, tail: bold || "" });
   const rect = (x, y, w, h) => ops.push({ k: "rect", x, y, w, h });
-  /* Brand/Model sits in a narrow column: when it does not fit on one line, use two smaller lines (the second under the first value) */
-  const modelCell = (top, model) => {
-    const lab = "Brand/Model : ", val = up(model), max = 1884 - 1054;
-    if (tw(lab + val) <= max) { text(1054, top + 47, lab + val); return; }
-    const words = val.split(/\s+/).filter(Boolean);
-    for (const k of [0.72, 0.62, 0.54, 0.46]) {
-      const fs = FS * k, ind = tw(lab, false, fs); let best = null;
-      for (let i = 1; i < words.length; i++) {   /* the most even split into two lines */
-        const a = words.slice(0, i).join(" "), b = words.slice(i).join(" "), w = Math.max(tw(a, false, fs), tw(b, false, fs));
-        if (!best || w < best.w) best = { a, b, w };
-      }
-      if (!best) best = { a: val, b: "", w: tw(val, false, fs) };
-      if (best.w <= max - ind || k === 0.46) { text(1054, top + 29, lab + best.a, { fs }); if (best.b) text(1054 + ind, top + 61, best.b, { fs }); return; }
-    }
-  };
   text(757, 382, "PANGLIMA CITY MOTOR SDN BHD", { b: 1, fs: 40.7 }); text(828, 428, "(Company No.661316-P)", { b: 1, fs: 40.7 });
   text(184, 582, "Bill Of Sale", { b: 1, fs: 54 }); rect(182, 588.5, 266, 4);
   text(1263, 582, "Date : " + s.date);
@@ -74,7 +80,8 @@ function scene(s) {
     rect(183.7, top - 1.3, 1714.6, 2.6); rect(183.7, top + 214.7, 1714.6, 2.6); rect(183.7, top - 1.3, 2.6, 218.6); rect(1894.3, top - 1.3, 2.6, 218.6);
     rect(1041.7, top, 2.6, 216); rect(185, top + 70.7, 1711, 2.6); rect(185, top + 142.7, 1711, 2.6);
     const y = r => top + 72 * r + 47;
-    label(194, y(0), "Registration No : " + up(v.reg)); modelCell(top, v.model);
+    label(194, y(0), "Registration No : " + up(v.reg));
+    modelLayout(v.model).forEach(o => text(o.x, top + o.dy, o.t, { fs: o.fs }));
     label(194, y(1), "Engine No : " + up(v.engine)); label(1054, y(1), "Chassis No : " + up(v.chassis));
     label(194, y(2), "Year Of Made : ", v.year); label(1054, y(2), "Final Purchase Price : ", money(v.price));
   }
