@@ -17,9 +17,14 @@ const up = s => String(s || "").toUpperCase();
 function money(s) {
   s = String(s || "").trim(); if (!s) return "";
   const n = parseFloat(s.replace(/[^0-9.]/g, ""));
-  return isFinite(n) ? "RM" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : up(s);
+  const d = Number.isInteger(n) ? 0 : 2;   // whole amounts show no ".00"
+  return isFinite(n) ? "RM" + n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: 2 }) : up(s);
 }
-let cv; function tw(t, bold, size) { cv = cv || document.createElement("canvas").getContext("2d"); cv.font = (bold ? "bold " : "") + (size || FS) + 'px "Times New Roman", Tinos, "Liberation Serif", serif'; return cv.measureText(t).width; }
+/* text width from the real Times-Roman character widths (what the PDF uses), so layout is the same on every phone whatever fonts it has */
+const TIMES = [250,333,408,500,500,833,778,180,333,333,500,564,250,333,250,278,500,500,500,500,500,500,500,500,500,500,278,278,564,564,564,444,921,
+  722,667,667,722,611,556,722,722,333,389,722,611,889,722,722,556,722,667,556,611,722,722,944,722,722,611,333,278,333,469,500,333,
+  444,500,444,500,444,333,500,500,278,278,500,278,778,500,500,500,500,333,389,278,500,500,722,500,500,444,480,200,480,541];
+function tw(t, bold, size) { let w = 0; for (const ch of String(t)) { const c = ch.charCodeAt(0); w += c >= 32 && c <= 126 ? TIMES[c - 32] : 444; } return w * (size || FS) / 1000; }
 function wrap(text, max, size) {
   const out = [];
   String(text).split(/\r?\n/).forEach(par => {
@@ -36,7 +41,8 @@ const px = n => `calc(${U} * ${n})`;
 function scene(s) {
   const n = s.n, addr = wrap(up(s.addr), 1165), sA = (addr.length - 2) * 48, sV = (n - 2) * 323, sAll = sA + sV, ops = [];
   const text = (x, y, t, o = {}) => { if (t !== "") ops.push({ k: "text", x, y, t, fs: o.fs || FS, b: !!o.b }); };
-  const label = (x, y, a, bold) => { text(x, y, a); if (bold) text(x + tw(a, false), y, bold, { b: true }); };
+  /* label + bold value are ONE line of text (the value follows the label directly), never two separately positioned pieces */
+  const label = (x, y, a, bold) => ops.push({ k: "text", x, y, t: a, fs: FS, b: false, tail: bold || "" });
   const rect = (x, y, w, h) => ops.push({ k: "rect", x, y, w, h });
   /* Brand/Model sits in a narrow column: when it does not fit on one line, use two smaller lines (the second under the first value) */
   const modelCell = (top, model) => {
@@ -84,7 +90,7 @@ function scene(s) {
 }
 function sheet(s) {
   const h = scene(s).map(o => {
-    if (o.k === "text") return `<div class="t${o.b ? " b" : ""}" style="left:${px(o.x)};top:${px(o.y - 0.8375 * o.fs)};font-size:${px(o.fs)}">${esc(o.t)}</div>`;
+    if (o.k === "text") return `<div class="t${o.b ? " b" : ""}" style="left:${px(o.x)};top:${px(o.y - 0.8375 * o.fs)};font-size:${px(o.fs)}">${esc(o.t)}${o.tail ? "<b>" + esc(o.tail) + "</b>" : ""}</div>`;
     if (o.k === "rect") return `<div class="ln" style="left:${px(o.x)};top:${px(o.y)};width:${px(o.w)};height:${px(o.h)}"></div>`;
     if (o.k === "dots") { let d = ""; for (let x = 0; x < o.w; x += 12) d += `<i style="left:${px(o.x + x)};top:${px(o.y)}"></i>`; return `<div class="dots">${d}</div>`; }
     return `<img class="chop" alt="" src="img/chop-sign.png" style="left:${px(o.x)};top:${px(o.y)};width:${px(o.w)};height:${px(o.h)}">`;
@@ -113,7 +119,7 @@ async function buildPDF(s) {
   ops.forEach(o => {
     if (o.k === "rect") c += `${f2(o.x * PT)} ${f2(PH - (o.y + o.h) * PT)} ${f2(o.w * PT)} ${f2(o.h * PT)} re f\n`;
     else if (o.k === "dots") { for (let x = 0; x < o.w; x += 12) c += `${f2((o.x + x) * PT)} ${f2(PH - (o.y + 5) * PT)} ${f2(5 * PT)} ${f2(5 * PT)} re f\n`; }
-    else if (o.k === "text") c += `BT /${o.b ? "F2" : "F1"} ${f2(o.fs * PT)} Tf ${f2(o.x * PT)} ${f2(PH - o.y * PT)} Td (${winAnsi(o.t)}) Tj ET\n`;
+    else if (o.k === "text") c += `BT /${o.b ? "F2" : "F1"} ${f2(o.fs * PT)} Tf ${f2(o.x * PT)} ${f2(PH - o.y * PT)} Td (${winAnsi(o.t)}) Tj${o.tail ? ` /F2 ${f2(o.fs * PT)} Tf (${winAnsi(o.tail)}) Tj` : ""} ET\n`;
     else if (o.k === "img") c += `q ${f2(o.w * PT)} 0 0 ${f2(o.h * PT)} ${f2(o.x * PT)} ${f2(PH - (o.y + o.h) * PT)} cm /Im1 Do Q\n`;
   });
   const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
