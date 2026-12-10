@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bill Of Sale (Dummy)</title>
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="app">
+  <aside class="panel" id="panel">
+    <header class="top">
+      <h1>Bill Of Sale <span class="dummy">(Dummy)</span></h1>
+      <div class="sync" id="syncBox">
+        <button class="btn ghost sm" id="syncBtn" type="button"><span class="dot" id="syncDot"></span><span id="syncTxt">Google sync</span></button>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2>How many descriptions?</h2>
+      <div class="seg" id="seg" role="radiogroup" aria-label="Number of descriptions">
+        <button type="button" data-n="1">1</button><button type="button" data-n="2" class="on">2</button><button type="button" data-n="3">3</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Customer</h2>
+      <label>Date <span class="hint">today, automatically</span><input id="f_date" inputmode="numeric" autocomplete="off"></label>
+      <label>Name<input id="f_name" autocomplete="off" autocapitalize="characters"></label>
+      <label>I/C No<input id="f_ic" inputmode="numeric" autocomplete="off" placeholder="720707-145007"></label>
+      <label>Address<textarea id="f_addr" rows="3" autocapitalize="characters"></textarea></label>
+    </section>
+
+    <div id="vehicles"></div>
+
+    <section class="card">
+      <label class="check"><input type="checkbox" id="f_chop" checked><span>Chop &amp; sign</span></label>
+    </section>
+
+    <div class="actions">
+      <button class="btn primary" id="printBtn" type="button">Print / Save as PDF</button>
+      <button class="btn" id="saveBtn" type="button">Save record</button>
+      <button class="btn ghost" id="newBtn" type="button">New</button>
+    </div>
+
+    <section class="card" id="recCard">
+      <h2>Saved records <span class="hint" id="recCount"></span></h2>
+      <div id="records" class="records"></div>
+    </section>
+    <p class="note" id="note"></p>
+  </aside>
+
+  <main class="stage" id="stage">
+    <div class="paper-wrap" id="paperWrap"><div class="sheet-host" id="sheetHost"></div></div>
+  </main>
+</div>
+<div id="printArea" aria-hidden="true"></div>
+<script src="config.js"></script>
+<script src="drive.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="app.js"></script>
+</body>
+</html>

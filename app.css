@@ -1,0 +1,68 @@
+:root{--u:calc(210mm / 2060);--ink:#1c1c1e;--mut:#6e6e73;--line:#e5e5ea;--bg:#f2f2f7;--acc:#0a7cff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);-webkit-text-size-adjust:100%}
+.app{display:grid;grid-template-columns:minmax(320px,400px) 1fr;height:100vh;height:100dvh}
+.panel{overflow:auto;padding:14px 14px 40px;background:var(--bg);border-right:1px solid var(--line)}
+.stage{overflow:auto;padding:18px;background:#d7d7dc;display:flex;justify-content:center;align-items:flex-start}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 2px 12px}
+h1{font-size:20px;margin:0;letter-spacing:-.3px}
+h1 .dummy{color:var(--mut);font-weight:500}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--mut);margin:0 0 10px;font-weight:600}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 0 rgba(0,0,0,.04)}
+label{display:block;font-size:13px;font-weight:600;margin:0 0 10px}
+label:last-child{margin-bottom:0}
+.hint{font-weight:400;color:var(--mut);font-size:12px;text-transform:none;letter-spacing:0}
+input,textarea{display:block;width:100%;margin-top:5px;font:inherit;font-weight:400;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fafafc;color:var(--ink)}
+input:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:-1px;background:#fff}
+textarea{resize:vertical}
+.seg{display:flex;background:#eeeef3;border-radius:11px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;font:inherit;font-size:16px;font-weight:600;padding:9px 0;border-radius:9px;color:var(--mut);cursor:pointer}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.vh{display:flex;align-items:center;gap:8px}
+.vh .badge{width:22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;font-size:12px;display:grid;place-items:center;font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.check{display:flex;align-items:center;gap:10px;margin:0;font-size:15px}
+.check input{width:20px;height:20px;margin:0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.btn{font:inherit;font-weight:600;font-size:15px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:11px 16px;border-radius:11px;cursor:pointer}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff;flex:1 1 100%}
+.btn.ghost{background:transparent}
+.btn.sm{font-size:13px;padding:7px 11px;display:flex;align-items:center;gap:7px}
+.dot{width:8px;height:8px;border-radius:50%;background:#c7c7cc;display:inline-block}
+.dot.on{background:#34c759}.dot.busy{background:#ff9500}.dot.err{background:#ff3b30}
+.records{display:flex;flex-direction:column;gap:6px}
+.rec{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fafafc}
+.rec .m{flex:1;min-width:0;cursor:pointer}
+.rec .m b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec .m span{font-size:12px;color:var(--mut)}
+.rec button{border:0;background:transparent;color:#ff3b30;font-size:13px;font-weight:600;cursor:pointer;padding:6px}
+.empty{color:var(--mut);font-size:13px}
+.note{font-size:12px;color:var(--mut);margin:4px 2px}
+
+/* ---- the paper: every size is a multiple of --u (1 px of the scanned PDF = 210mm / 2060) ---- */
+.paper-wrap{transform-origin:top center}
+.sheet-host{width:210mm;height:297mm;position:relative;background:#fff;box-shadow:0 6px 30px rgba(0,0,0,.28)}
+.sheet{position:absolute;left:0;top:0;width:210mm;height:297mm;overflow:hidden;background:#fff;color:#000;
+  font-family:"Times New Roman",Tinos,"Liberation Serif",Times,serif;font-size:calc(var(--u) * 40.5);line-height:1}
+.sheet .t{position:absolute;white-space:nowrap}
+.sheet .b{font-weight:700}
+.sheet .ln{position:absolute;background:#111}
+.sheet .tb{position:absolute;border:calc(var(--u) * 2.6) solid #111}
+.sheet img.chop{position:absolute;mix-blend-mode:multiply;image-rendering:auto}
+.sheet .dots{position:absolute;border-top:calc(var(--u) * 5) dotted #111}
+#printArea{display:none}
+
+@media (max-width:820px){
+  .app{display:block;height:auto}
+  .panel{border-right:0}
+  .stage{padding:10px;background:#d7d7dc;overflow:hidden}
+}
+@page{size:A4;margin:0}
+@media print{
+  html,body{background:#fff;height:auto}
+  .app{display:none}
+  #printArea{display:block}
+  #printArea .sheet-host{box-shadow:none;margin:0}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
