@@ -24,7 +24,7 @@ function money(s) {
   const n = parseFloat(s.replace(/[^0-9.]/g, ""));
   return isFinite(n) ? "RM" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : up(s);
 }
-let cv; function tw(t) { cv = cv || document.createElement("canvas").getContext("2d"); cv.font = `${FS}px "Times New Roman", Tinos, "Liberation Serif", serif`; return cv.measureText(t).width; }
+let cv; function tw(t, bold) { cv = cv || document.createElement("canvas").getContext("2d"); cv.font = (bold ? "bold " : "") + FS + 'px "Times New Roman", Tinos, "Liberation Serif", serif'; return cv.measureText(t).width; }
 function wrap(text, max) {
   const out = [];
   String(text).split(/\r?\n/).forEach(par => {
@@ -35,53 +35,107 @@ function wrap(text, max) {
   return out.length ? out : [""];
 }
 
-/* ---------- the sheet ---------- */
+/* ---------- the sheet: one scene (positions in scan px), drawn as HTML for the preview and as a real vector PDF ---------- */
 const U = "var(--u)";
 const px = n => `calc(${U} * ${n})`;
-function T(x, base, html, o = {}) {
-  const fs = o.fs || FS, top = base - 0.8375 * fs;
-  return `<div class="t${o.b ? " b" : ""}" style="left:${px(x)};top:${px(top)};${o.fs ? `font-size:${px(fs)};` : ""}${o.css || ""}">${html}</div>`;
-}
-function sheet(s, forPrint) {
-  const n = s.n, addr = wrap(up(s.addr), 1165), sA = (addr.length - 2) * 48, sV = (n - 2) * 323, sAll = sA + sV;
-  const h = [];
-  h.push(T(757, 382, "PANGLIMA CITY MOTOR SDN BHD", { b: 1, fs: 40.7 }), T(828, 428, "(Company No.661316-P)", { b: 1, fs: 40.7 }));
-  h.push(T(184, 582, "Bill Of Sale", { b: 1, fs: 54, css: `text-decoration:underline;text-decoration-thickness:${px(4)};text-underline-offset:${px(5)};` }));
-  h.push(T(1263, 582, "Date : " + esc(s.date)));
-  h.push(T(184, 676, "Name"), T(323, 676, ": " + esc(up(s.name))));
-  h.push(T(184, 730, "I/C No"), T(328, 730, ": " + esc(s.ic)));
-  h.push(T(184, 779, "Address"), T(329, 779, ":"));
-  addr.forEach((l, i) => h.push(T(359, 779 + 48 * i, esc(l))));
-  h.push(T(184, 873 + sA, "Dear Sir,"));
-  { const w = "I hereby warrant that I am the absolute owner of the following Motor Vehicle which is free from"; h.push(T(329, 961 + sA, w, { css: `word-spacing:${px(((1561 - tw(w)) / (w.split(" ").length - 1)).toFixed(2))};` })); }
-  h.push(T(186, 1016 + sA, "all encumbrances :-"));
+function scene(s) {
+  const n = s.n, addr = wrap(up(s.addr), 1165), sA = (addr.length - 2) * 48, sV = (n - 2) * 323, sAll = sA + sV, ops = [];
+  const text = (x, y, t, o = {}) => { if (t !== "") ops.push({ k: "text", x, y, t, fs: o.fs || FS, b: !!o.b }); };
+  const label = (x, y, a, bold) => { text(x, y, a); if (bold) text(x + tw(a, false), y, bold, { b: true }); };
+  const rect = (x, y, w, h) => ops.push({ k: "rect", x, y, w, h });
+  text(757, 382, "PANGLIMA CITY MOTOR SDN BHD", { b: 1, fs: 40.7 }); text(828, 428, "(Company No.661316-P)", { b: 1, fs: 40.7 });
+  text(184, 582, "Bill Of Sale", { b: 1, fs: 54 }); rect(182, 588.5, 266, 4);
+  text(1263, 582, "Date : " + s.date);
+  text(184, 676, "Name"); text(323, 676, ": " + up(s.name));
+  text(184, 730, "I/C No"); text(328, 730, ": " + s.ic);
+  text(184, 779, "Address"); text(329, 779, ":"); addr.forEach((l, i) => text(359, 779 + 48 * i, l));
+  text(184, 873 + sA, "Dear Sir,");
+  text(329, 961 + sA, "I hereby warrant that I am the absolute owner of the following Motor Vehicle which is free from");
+  text(186, 1016 + sA, "all encumbrances :-");
   for (let k = 0; k < n; k++) {
     const v = s.v[k], top = 1144.5 + 323 * k + sA;
-    h.push(T(184, top - 19, "Description", { b: 1, css: `text-decoration:underline;text-decoration-thickness:${px(3.5)};text-underline-offset:${px(4)};` }));
-    h.push(`<div class="tb" style="left:${px(183.7)};top:${px(top - 1.3)};width:${px(1714.6)};height:${px(218.6)}"></div>`);
-    h.push(`<div class="ln" style="left:${px(1041.7)};top:${px(top)};width:${px(2.6)};height:${px(216)}"></div>`);
-    [72, 144].forEach(d => h.push(`<div class="ln" style="left:${px(185)};top:${px(top + d - 1.3)};width:${px(1711)};height:${px(2.6)}"></div>`));
-    const cell = (x, r, html) => h.push(T(x, top + 72 * r + 47, html, x < 1000 ? { css: "transform:scaleX(1.016);transform-origin:left;" } : {}));
-    cell(194, 0, "Registration No : " + esc(up(v.reg))); cell(1054, 0, "Brand/Model : " + esc(up(v.model)));
-    cell(194, 1, "Engine No : " + esc(up(v.engine))); cell(1054, 1, "Chassis No : " + esc(up(v.chassis)));
-    cell(194, 2, "Year Of Made : <b>" + esc(v.year) + "</b>"); cell(1054, 2, "Final Purchase Price : <b>" + esc(money(v.price)) + "</b>");
+    text(184, top - 19, "Description", { b: 1 }); rect(184, top - 12, 205, 3.5);
+    rect(183.7, top - 1.3, 1714.6, 2.6); rect(183.7, top + 214.7, 1714.6, 2.6); rect(183.7, top - 1.3, 2.6, 218.6); rect(1894.3, top - 1.3, 2.6, 218.6);
+    rect(1041.7, top, 2.6, 216); rect(185, top + 70.7, 1711, 2.6); rect(185, top + 142.7, 1711, 2.6);
+    const y = r => top + 72 * r + 47;
+    label(194, y(0), "Registration No : " + up(v.reg)); label(1054, y(0), "Brand/Model : " + up(v.model));
+    label(194, y(1), "Engine No : " + up(v.engine)); label(1054, y(1), "Chassis No : " + up(v.chassis));
+    label(194, y(2), "Year Of Made : ", v.year); label(1054, y(2), "Final Purchase Price : ", money(v.price));
   }
-  const L = [
-    "I shall undertake to indeminify you against all damages, losses, costs and expenses what-soever which",
+  ["I shall undertake to indeminify you against all damages, losses, costs and expenses what-soever which",
     "you may sustain arising out of each and every transaction including any misrepresentation by me and",
     "also by reason of any purposed resale of the said motor vehicle, in the event of the said motor vehicle",
     "could not be transferable to you by the Registrar and Inspector of Motor Vehicles. I should refund the",
-    "monies that I received from you in relation to the sale of the said motor vehicle."];
-  const TG = [1668, 1650, 1654, 1659, 1297];   // line widths of the scanned paragraph (word spacing is fitted to them)
-  const fitL = (l, w) => { const sp = l.split(" ").length - 1; return sp ? `word-spacing:${px(((w - tw(l)) / sp).toFixed(2))};` : ""; };
-  L.forEach((l, i) => h.push(T(186, 1774 + 53.7 * i + sAll, l, { css: fitL(l, TG[i]) })));
-  const sq = "transform:scaleX(.915);transform-origin:left;";
-  h.push(T(184, 2096 + sAll, "Thank you.", { css: sq }), T(187, 2197 + sAll, "Your sincerely,", { css: sq }));
-  if (s.chop) h.push(`<img class="chop" alt="" src="img/chop-sign.png" style="left:${px(190)};top:${px(2151 + sAll)};width:${px(726)};height:${px(386)}">`);
-  else h.push(`<div class="dots" style="left:${px(190)};top:${px(2415 + sAll)};width:${px(680)}"></div>`,
-    T(207, 2476 + sAll, "PANGLIMA CITY MOTOR SDN BHD"), T(290, 2530 + sAll, "( 661316-P)"));
+    "monies that I received from you in relation to the sale of the said motor vehicle."].forEach((l, i) => text(186, 1774 + 53.7 * i + sAll, l));
+  text(184, 2096 + sAll, "Thank you."); text(187, 2197 + sAll, "Your sincerely,");
+  if (s.chop) ops.unshift({ k: "img", x: 190, y: 2151 + sAll, w: 726, h: 386 }); // drawn first: its white background must stay under the text
+  else { ops.push({ k: "dots", x: 190, y: 2415 + sAll, w: 680 }); text(207, 2476 + sAll, "PANGLIMA CITY MOTOR SDN BHD"); text(290, 2530 + sAll, "( 661316-P)"); }
+  return ops;
+}
+function sheet(s) {
+  const h = scene(s).map(o => {
+    if (o.k === "text") return `<div class="t${o.b ? " b" : ""}" style="left:${px(o.x)};top:${px(o.y - 0.8375 * o.fs)};font-size:${px(o.fs)}">${esc(o.t)}</div>`;
+    if (o.k === "rect") return `<div class="ln" style="left:${px(o.x)};top:${px(o.y)};width:${px(o.w)};height:${px(o.h)}"></div>`;
+    if (o.k === "dots") { let d = ""; for (let x = 0; x < o.w; x += 12) d += `<i style="left:${px(o.x + x)};top:${px(o.y)}"></i>`; return `<div class="dots">${d}</div>`; }
+    return `<img class="chop" alt="" src="img/chop-sign.png" style="left:${px(o.x)};top:${px(o.y)};width:${px(o.w)};height:${px(o.h)}">`;
+  });
   return `<div class="sheet">${h.join("")}</div>`;
 }
+
+/* ---------- real PDF: vector text in Times (built into every PDF viewer), A4, own minimal writer, no libraries ---------- */
+const PT = 595.276 / 2060, PH = 841.89;
+const winAnsi = t => String(t).replace(/[^\x20-\x7e]/g, "?").replace(/([\\()])/g, "\\$1");
+const f2 = n => (+n).toFixed(2);
+function chopGray() {
+  return new Promise((res, rej) => {
+    const im = new Image(); im.onload = () => {
+      const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight;
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data, o = new Uint8Array(c.width * c.height);
+      for (let i = 0; i < o.length; i++) o[i] = Math.round(0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]);
+      res({ w: c.width, h: c.height, data: o });
+    }; im.onerror = () => rej(new Error("chop image")); im.src = "img/chop-sign.png";
+  });
+}
+async function buildPDF(s) {
+  const ops = scene(s), img = ops.some(o => o.k === "img") ? await chopGray() : null;
+  let c = "0 g\n";
+  ops.forEach(o => {
+    if (o.k === "rect") c += `${f2(o.x * PT)} ${f2(PH - (o.y + o.h) * PT)} ${f2(o.w * PT)} ${f2(o.h * PT)} re f\n`;
+    else if (o.k === "dots") { for (let x = 0; x < o.w; x += 12) c += `${f2((o.x + x) * PT)} ${f2(PH - (o.y + 5) * PT)} ${f2(5 * PT)} ${f2(5 * PT)} re f\n`; }
+    else if (o.k === "text") c += `BT /${o.b ? "F2" : "F1"} ${f2(o.fs * PT)} Tf ${f2(o.x * PT)} ${f2(PH - o.y * PT)} Td (${winAnsi(o.t)}) Tj ET\n`;
+    else if (o.k === "img") c += `q ${f2(o.w * PT)} 0 0 ${f2(o.h * PT)} ${f2(o.x * PT)} ${f2(PH - (o.y + o.h) * PT)} cm /Im1 Do Q\n`;
+  });
+  const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const push = b => { const u = typeof b === "string" ? enc.encode(b) : b; parts.push(u); len += u.length; };
+  const obj = (i, body, stream) => { offs[i] = len; push(`${i} 0 obj\n${body}`); if (stream) { push("\nstream\n"); push(stream); push("\nendstream"); } push("\nendobj\n"); };
+  push("%PDF-1.4\n");
+  obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.276 841.89] /Resources << /Font << /F1 4 0 R /F2 5 0 R >>${img ? " /XObject << /Im1 7 0 R >>" : ""} >> /Contents 6 0 R >>`);
+  obj(4, "<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>");
+  obj(5, "<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold /Encoding /WinAnsiEncoding >>");
+  const cb = enc.encode(c); obj(6, `<< /Length ${cb.length} >>`, cb);
+  if (img) obj(7, `<< /Type /XObject /Subtype /Image /Width ${img.w} /Height ${img.h} /ColorSpace /DeviceGray /BitsPerComponent 8 /Interpolate true /Length ${img.data.length} >>`, img.data);
+  const nObj = img ? 7 : 6, xr = len;
+  let x = `xref\n0 ${nObj + 1}\n0000000000 65535 f \n`; for (let i = 1; i <= nObj; i++) x += String(offs[i]).padStart(10, "0") + " 00000 n \n";
+  push(x + `trailer\n<< /Size ${nObj + 1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
+  const out = new Uint8Array(len); let p = 0; parts.forEach(b => { out.set(b, p); p += b.length; });
+  return new Blob([out], { type: "application/pdf" });
+}
+const pdfName = () => "Bill of Sale - " + (S.name || "draft").replace(/[^\w .-]+/g, "").trim() + ".pdf";
+function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 4000); }
+/* mode: "save" = download the PDF; "share" = system share sheet; "wa" = share sheet (pick WhatsApp), or download + open WhatsApp where files cannot be shared */
+async function outPDF(mode) {
+  try {
+    note("Making PDF…"); const blob = await buildPDF(S), name = pdfName(), file = new File([blob], name, { type: "application/pdf" });
+    if (mode !== "save" && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Bill Of Sale" }); note("Shared."); return; }
+    download(blob, name);
+    if (mode === "wa") { window.open("https://wa.me/?text=" + encodeURIComponent("Bill Of Sale" + (S.name ? " - " + S.name : "")), "_blank", "noopener"); note("PDF saved. WhatsApp opened: attach the PDF from your downloads."); }
+    else note("PDF saved.");
+  } catch (e) { if (e && e.name === "AbortError") note(""); else note("PDF failed: " + (e && e.message || e)); }
+}
+
 
 /* ---------- preview ---------- */
 function fit() {
@@ -124,7 +178,9 @@ $("f_ic").addEventListener("input", e => { S.ic = e.target.value; changed(); });
 $("f_addr").addEventListener("input", e => { S.addr = e.target.value; changed(); });
 $("f_chop").addEventListener("change", e => { S.chop = e.target.checked; changed(); });
 $("vehicles").addEventListener("input", e => { const i = e.target; if (i.dataset.f) { S.v[+i.dataset.k][i.dataset.f] = i.value; changed(); } });
-$("printBtn").addEventListener("click", () => { $("printArea").innerHTML = `<div class="sheet-host">${sheet(S)}</div>`; setTimeout(() => print(), 60); });
+$("pdfBtn").addEventListener("click", () => outPDF("save"));
+$("shareBtn").addEventListener("click", () => outPDF("share"));
+$("waBtn").addEventListener("click", () => outPDF("wa"));
 $("newBtn").addEventListener("click", () => { if (S.name || S.v.some(v => v.reg)) saveRecord(true); S = fresh(); keep(); fillForm(); render(); });
 addEventListener("resize", fit);
 
@@ -185,6 +241,6 @@ $("syncBtn").addEventListener("click", () => syncNow(true));
 
 /* ---------- start ---------- */
 fillForm(); listRecs(); render();
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
+if (document.fonts) { document.fonts.load('40px Tinos').catch(() => {}); document.fonts.load('bold 40px Tinos').catch(() => {}); document.fonts.ready.then(render); }
 if (Drive_on()) { setState("busy", "Google…"); if (window.Drive.connected()) syncNow(false); else setState("off", "Reconnect Google"); }
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
