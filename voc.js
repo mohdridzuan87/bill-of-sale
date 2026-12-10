@@ -309,7 +309,7 @@ function applyVOC(o) {
 document.addEventListener("input", e => { if (e.target.classList) e.target.classList.remove("verify"); });
 async function handleFiles(files) {
   const list = [...files]; if (!list.length) return;
-  $("uploadBtn").disabled = $("camBtn").disabled = true; let done = 0, bad = [], rough = false;
+  $("uploadBtn").disabled = true; let done = 0, bad = [], rough = false;
   try {
     for (const f of list) {
       say("Opening " + f.name + "…");
@@ -324,11 +324,9 @@ async function handleFiles(files) {
     say(done ? "Filled from " + done + " certificate" + (done > 1 ? "s" : "") + ". " + (bad.length ? "Not found or unsure: " + [...new Set(bad)].join(", ") + ". " : "") +
       (rough ? "Some of it was hard to read, so check every field against the picture. " : "Check the yellow engine no and chassis no against the picture, they are the easiest to misread. ") + "Then type the Final Purchase Price." : "Could not read a vehicle ownership certificate from that file. Try a clearer, straight photo.");
   } catch (e) { say("Could not read the file: " + (e && e.message || e)); }
-  finally { $("uploadBtn").disabled = $("camBtn").disabled = false; }
+  finally { $("uploadBtn").disabled = false; }
 }
 $("uploadBtn").addEventListener("click", () => $("docFile").click());
-$("camBtn").addEventListener("click", () => $("camFile").click());
-$("camFile").addEventListener("change", e => { const f = e.target.files; handleFiles(f).finally(() => { e.target.value = ""; }); });
 $("docFile").addEventListener("change", e => { const f = e.target.files; handleFiles(f).finally(() => { e.target.value = ""; }); });
 $("ocrThumb").addEventListener("click", e => e.currentTarget.classList.toggle("big"));
 /* pasting "chassis / engine" into either field fills both */

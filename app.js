@@ -19,12 +19,12 @@ function money(s) {
   const n = parseFloat(s.replace(/[^0-9.]/g, ""));
   return isFinite(n) ? "RM" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : up(s);
 }
-let cv; function tw(t, bold) { cv = cv || document.createElement("canvas").getContext("2d"); cv.font = (bold ? "bold " : "") + FS + 'px "Times New Roman", Tinos, "Liberation Serif", serif'; return cv.measureText(t).width; }
-function wrap(text, max) {
+let cv; function tw(t, bold, size) { cv = cv || document.createElement("canvas").getContext("2d"); cv.font = (bold ? "bold " : "") + (size || FS) + 'px "Times New Roman", Tinos, "Liberation Serif", serif'; return cv.measureText(t).width; }
+function wrap(text, max, size) {
   const out = [];
   String(text).split(/\r?\n/).forEach(par => {
     let cur = "";
-    par.split(/\s+/).filter(Boolean).forEach(w => { const t = cur ? cur + " " + w : w; if (cur && tw(t) > max) { out.push(cur); cur = w; } else cur = t; });
+    par.split(/\s+/).filter(Boolean).forEach(w => { const t = cur ? cur + " " + w : w; if (cur && tw(t, false, size) > max) { out.push(cur); cur = w; } else cur = t; });
     if (cur || !par) out.push(cur);
   });
   return out.length ? out : [""];
@@ -38,6 +38,21 @@ function scene(s) {
   const text = (x, y, t, o = {}) => { if (t !== "") ops.push({ k: "text", x, y, t, fs: o.fs || FS, b: !!o.b }); };
   const label = (x, y, a, bold) => { text(x, y, a); if (bold) text(x + tw(a, false), y, bold, { b: true }); };
   const rect = (x, y, w, h) => ops.push({ k: "rect", x, y, w, h });
+  /* Brand/Model sits in a narrow column: when it does not fit on one line, use two smaller lines (the second under the first value) */
+  const modelCell = (top, model) => {
+    const lab = "Brand/Model : ", val = up(model), max = 1884 - 1054;
+    if (tw(lab + val) <= max) { text(1054, top + 47, lab + val); return; }
+    const words = val.split(/\s+/).filter(Boolean);
+    for (const k of [0.72, 0.62, 0.54, 0.46]) {
+      const fs = FS * k, ind = tw(lab, false, fs); let best = null;
+      for (let i = 1; i < words.length; i++) {   /* the most even split into two lines */
+        const a = words.slice(0, i).join(" "), b = words.slice(i).join(" "), w = Math.max(tw(a, false, fs), tw(b, false, fs));
+        if (!best || w < best.w) best = { a, b, w };
+      }
+      if (!best) best = { a: val, b: "", w: tw(val, false, fs) };
+      if (best.w <= max - ind || k === 0.46) { text(1054, top + 29, lab + best.a, { fs }); if (best.b) text(1054 + ind, top + 61, best.b, { fs }); return; }
+    }
+  };
   text(757, 382, "PANGLIMA CITY MOTOR SDN BHD", { b: 1, fs: 40.7 }); text(828, 428, "(Company No.661316-P)", { b: 1, fs: 40.7 });
   text(184, 582, "Bill Of Sale", { b: 1, fs: 54 }); rect(182, 588.5, 266, 4);
   text(1263, 582, "Date : " + s.date);
@@ -53,7 +68,7 @@ function scene(s) {
     rect(183.7, top - 1.3, 1714.6, 2.6); rect(183.7, top + 214.7, 1714.6, 2.6); rect(183.7, top - 1.3, 2.6, 218.6); rect(1894.3, top - 1.3, 2.6, 218.6);
     rect(1041.7, top, 2.6, 216); rect(185, top + 70.7, 1711, 2.6); rect(185, top + 142.7, 1711, 2.6);
     const y = r => top + 72 * r + 47;
-    label(194, y(0), "Registration No : " + up(v.reg)); label(1054, y(0), "Brand/Model : " + up(v.model));
+    label(194, y(0), "Registration No : " + up(v.reg)); modelCell(top, v.model);
     label(194, y(1), "Engine No : " + up(v.engine)); label(1054, y(1), "Chassis No : " + up(v.chassis));
     label(194, y(2), "Year Of Made : ", v.year); label(1054, y(2), "Final Purchase Price : ", money(v.price));
   }
