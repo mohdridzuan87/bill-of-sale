@@ -1,5 +1,5 @@
 // Bill Of Sale (Dummy): network first, cache when offline.
-const C = "bos-v2";
+const C = "bos-v3";
 const SHELL = ["./", "index.html", "app.css", "app.js", "voc.js", "config.js", "drive.js", "manifest.webmanifest", "img/chop-sign.png", "icons/icon-192.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" }))))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k))))); self.clients.claim(); });
