@@ -9,7 +9,7 @@ const todayDMY = () => { const d = new Date(), p = n => String(n).padStart(2, "0
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-function fresh() { return { id: uid(), n: 2, date: todayDMY(), dateEdited: false, name: "", ic: "", addr: "", v: [emptyVeh(), emptyVeh(), emptyVeh()], chop: true }; }
+function fresh() { return { id: uid(), n: 1, date: todayDMY(), dateEdited: false, name: "", ic: "", addr: "", v: [emptyVeh(), emptyVeh(), emptyVeh()], chop: true }; }
 let S = fresh();
 
 /* ---------- text helpers ---------- */
